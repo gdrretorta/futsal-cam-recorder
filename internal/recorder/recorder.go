@@ -716,10 +716,19 @@ func (r *Recorder) Snapshot(ctx context.Context) ([]byte, error) {
 	r.mu.Lock()
 	frame, at := r.liveFrame, r.liveFrameAt
 	r.mu.Unlock()
-	if frame != nil && time.Since(at) < liveFrameMaxAge {
-		return frame, nil
+	if frame == nil || time.Since(at) >= liveFrameMaxAge {
+		var err error
+		if frame, err = SnapshotURL(ctx, r.ffmpeg, url); err != nil {
+			return nil, err
+		}
 	}
-	return SnapshotURL(ctx, r.ffmpeg, url)
+	// The camera answers again: an old connection error no longer applies.
+	r.mu.Lock()
+	if r.state == StateIdle {
+		r.lastErr = ""
+	}
+	r.mu.Unlock()
+	return frame, nil
 }
 
 // SnapshotURL grabs a single JPEG frame from any stream URL (used to test

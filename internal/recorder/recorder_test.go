@@ -413,3 +413,17 @@ func TestWithHint(t *testing.T) {
 		t.Errorf("unknown line changed: %q", got)
 	}
 }
+
+func TestSnapshotClearsOldError(t *testing.T) {
+	ffmpeg := requireFFmpeg(t)
+	r, _ := newTestRecorder(t, testSource(t, ffmpeg))
+	r.mu.Lock()
+	r.lastErr = "não foi possível ligar à câmara"
+	r.mu.Unlock()
+	if _, err := r.Snapshot(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e := r.Status().Error; e != "" {
+		t.Errorf("error kept after a working snapshot: %q", e)
+	}
+}
