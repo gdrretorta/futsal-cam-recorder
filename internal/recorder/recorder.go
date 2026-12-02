@@ -435,7 +435,7 @@ func (r *Recorder) recordOnce(url, path string, stop chan struct{}) (connected, 
 	go func() { <-readDone; exited <- cmd.Wait() }()
 	exitErr := func(err error) error {
 		if line := stderr.LastLine(); line != "" {
-			return errors.New(line)
+			return errors.New(withHint(line))
 		}
 		if err != nil {
 			return fmt.Errorf("ffmpeg terminou: %w", err)
@@ -784,6 +784,27 @@ func inputArgs(url string) []string {
 	}
 	// Local files (tests): read at native speed like a live stream.
 	return append(args, "-re")
+}
+
+// cameraHints explains ffmpeg's last error line in plain words for the UI.
+// "Invalid data" is what ffmpeg says when the RTSP server accepts the
+// connection but never answers within -timeout (a hung DVR).
+var cameraHints = []struct{ match, hint string }{
+	{"401 Unauthorized", "utilizador ou palavra-passe da câmara errados"},
+	{"404 Not Found", "o canal ou o caminho não existe na câmara/DVR"},
+	{"Connection refused", "nada responde nesse IP e porta: confirme o endereço e a porta RTSP"},
+	{"timed out", "a câmara/DVR não responde: está ligada e na rede?"},
+	{"Error number -138", "a câmara/DVR não responde: está ligada e na rede?"},
+	{"Invalid data found", "a câmara/DVR aceitou a ligação mas não respondeu: experimente reiniciar o DVR"},
+}
+
+func withHint(line string) string {
+	for _, h := range cameraHints {
+		if strings.Contains(line, h.match) {
+			return line + " (" + h.hint + ")"
+		}
+	}
+	return line
 }
 
 func (r *Recorder) persist(recording bool) {

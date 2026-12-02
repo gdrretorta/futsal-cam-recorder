@@ -396,3 +396,20 @@ func TestCut(t *testing.T) {
 		t.Fatalf("replaced lasts %.2fs, want about 15", d)
 	}
 }
+
+func TestWithHint(t *testing.T) {
+	for line, want := range map[string]string{
+		"Error opening input files: Invalid data found when processing input":                "reiniciar o DVR",
+		"Error opening input files: Server returned 401 Unauthorized (authorization failed)": "palavra-passe",
+		"Error opening input files: Server returned 404 Not Found":                           "canal",
+		"Error opening input files: Connection refused":                                      "porta RTSP",
+		"Error opening input files: Error number -138 occurred":                              "não responde",
+	} {
+		if got := withHint(line); !strings.HasPrefix(got, line) || !strings.Contains(got, want) {
+			t.Errorf("withHint(%q) = %q, want it to mention %q", line, got, want)
+		}
+	}
+	if got := withHint("something else"); got != "something else" {
+		t.Errorf("unknown line changed: %q", got)
+	}
+}
