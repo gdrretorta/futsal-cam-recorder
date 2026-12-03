@@ -1,6 +1,13 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
+
+// Installed app (PWA): no pinch or double-tap zoom, like a native app. In the
+// browser the page keeps zoom. iOS ignores user-scalable=no, hence gesturestart.
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+  document.querySelector('meta[name="viewport"]').content += ", maximum-scale=1, user-scalable=no";
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+}
 const STATUS_INTERVAL = 2000;
 const SNAPSHOT_INTERVAL = 10000;
 

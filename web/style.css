@@ -38,6 +38,9 @@
 html { overflow-x: hidden; }
 body { overflow-x: clip; }
 
+/* Installed app: scroll only, no pinch or double-tap zoom (see app.js). */
+@media (display-mode: standalone) { html { touch-action: pan-x pan-y; } }
+
 body {
   margin: 0;
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
