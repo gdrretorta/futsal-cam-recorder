@@ -409,6 +409,7 @@ type settingsDTO struct {
 		Host        string  `json:"host"`
 		Port        int     `json:"port"`
 		Path        string  `json:"path"`
+		CheckHost   string  `json:"checkHost"`
 		User        string  `json:"user"`
 		Password    *string `json:"password,omitempty"`
 		HasPassword bool    `json:"hasPassword"`
@@ -435,6 +436,7 @@ func toDTO(c config.Config) settingsDTO {
 	var d settingsDTO
 	d.Title = c.Title
 	d.Camera.Host, d.Camera.Port, d.Camera.Path, d.Camera.User = c.Camera.Host, c.Camera.Port, c.Camera.Path, c.Camera.User
+	d.Camera.CheckHost = c.Camera.CheckHost
 	d.Camera.HasPassword = c.Camera.Password != ""
 	d.RecordingsDir, d.RetentionDays, d.AutoUpdate = c.RecordingsDir, c.RetentionDays, c.AutoUpdate
 	d.Notify.From, d.Notify.SiteURL, d.Notify.LongRecordingHours = c.Notify.From, c.Notify.SiteURL, c.Notify.LongRecordingHours
@@ -452,7 +454,7 @@ func (d settingsDTO) apply(c config.Config) config.Config {
 	if d.Camera.Password != nil {
 		pw = *d.Camera.Password
 	}
-	c.Camera = config.Camera{Host: d.Camera.Host, Port: d.Camera.Port, Path: d.Camera.Path, User: d.Camera.User, Password: pw, URL: c.Camera.URL}
+	c.Camera = config.Camera{Host: d.Camera.Host, Port: d.Camera.Port, Path: d.Camera.Path, User: d.Camera.User, Password: pw, URL: c.Camera.URL, CheckHost: d.Camera.CheckHost}
 	c.RecordingsDir, c.RetentionDays, c.AutoUpdate = d.RecordingsDir, d.RetentionDays, d.AutoUpdate
 	key := c.Notify.ResendAPIKey
 	if d.Notify.APIKey != nil {
@@ -522,7 +524,7 @@ func (s *Server) testSettings(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	img, err := recorder.SnapshotURL(ctx, s.FFmpeg, url)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err)
+		writeError(w, http.StatusBadGateway, errors.New(recorder.Explain(err.Error(), cfg.Camera.CheckHost)))
 		return
 	}
 	w.Header().Set("Content-Type", "image/jpeg")

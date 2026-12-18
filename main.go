@@ -136,6 +136,7 @@ func run(ctx context.Context, exe, baseDir string, asService bool) (restart bool
 	rec := recorder.New(ffmpeg, func() (string, string) {
 		return store.Get().Camera.StreamURL(), store.RecordingsDir()
 	}, filepath.Join(baseDir, "recording.state"), log.Logger)
+	rec.CheckHost = func() string { return store.Get().Camera.CheckHost }
 	rec.CleanupTemp()
 
 	restartCh := make(chan struct{}, 1)

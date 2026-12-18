@@ -28,6 +28,10 @@ type Camera struct {
 	Path     string `json:"path"`
 	User     string `json:"user"`
 	Password string `json:"password"`
+	// CheckHost is the camera behind a DVR (IP or IP:port, port 80 by
+	// default). Optional: when the DVR doesn't answer, it is checked directly
+	// to tell whether the camera or the DVR is down.
+	CheckHost string `json:"checkHost,omitempty"`
 	// URL, when set, is used as-is instead of host/port/path/user/password.
 	// Meant for unusual cameras and for local testing.
 	URL string `json:"url,omitempty"`
@@ -164,6 +168,7 @@ func (c *Config) Validate() error {
 	}
 	c.Camera.Host = strings.TrimSpace(c.Camera.Host)
 	c.Camera.Path = strings.TrimSpace(c.Camera.Path)
+	c.Camera.CheckHost = strings.TrimSpace(c.Camera.CheckHost)
 	switch {
 	case c.Port < 1 || c.Port > 65535:
 		return errors.New("porta HTTP inválida")
@@ -173,6 +178,8 @@ func (c *Config) Validate() error {
 		return errors.New("dias de retenção não pode ser negativo")
 	case strings.ContainsAny(c.Camera.Host, "/@ "):
 		return errors.New("endereço da câmara inválido (indique só o IP ou nome)")
+	case strings.ContainsAny(c.Camera.CheckHost, "/@ "):
+		return errors.New("endereço da câmara atrás do DVR inválido (indique só o IP, ou IP:porta)")
 	case c.Notify.LongRecordingHours < 0 || c.Notify.LongRecordingHours > 48:
 		return errors.New("o aviso de gravação longa tem de ser entre 0 e 48 horas")
 	case c.Notify.CameraDownMinutes < 0 || c.Notify.CameraDownMinutes > 240:

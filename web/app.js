@@ -732,6 +732,7 @@ async function openSettings() {
   fields.host.value = s.camera.host;
   fields.port.value = s.camera.port;
   fields.path.value = s.camera.path;
+  fields.checkHost.value = s.camera.checkHost || "";
   fields.user.value = s.camera.user;
   fields.password.value = "";
   fields.password.placeholder = s.camera.hasPassword ? "•••••• (inalterada)" : "";
@@ -776,6 +777,7 @@ function formSettings() {
     host: fields.host.value.trim(),
     port: Number(fields.port.value),
     path: fields.path.value.trim(),
+    checkHost: fields.checkHost.value.trim(),
     user: fields.user.value.trim(),
   };
   // Only send the password when it was edited, so the stored one is kept.

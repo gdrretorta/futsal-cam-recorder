@@ -20,6 +20,7 @@ import (
 	"io"
 	"log/slog"
 	"mime/multipart"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -77,6 +78,10 @@ type Source func() (url, dir string)
 
 // Recorder records one stream at a time. Safe for concurrent use.
 type Recorder struct {
+	// CheckHost, when set, returns the address of the camera behind the DVR
+	// (config camera.checkHost), checked directly when the DVR doesn't answer.
+	CheckHost func() string
+
 	ffmpeg    string
 	source    Source
 	log       *slog.Logger
@@ -435,7 +440,7 @@ func (r *Recorder) recordOnce(url, path string, stop chan struct{}) (connected, 
 	go func() { <-readDone; exited <- cmd.Wait() }()
 	exitErr := func(err error) error {
 		if line := stderr.LastLine(); line != "" {
-			return errors.New(withHint(line))
+			return errors.New(r.hint(line))
 		}
 		if err != nil {
 			return fmt.Errorf("ffmpeg terminou: %w", err)
@@ -806,6 +811,39 @@ var cameraHints = []struct{ match, hint string }{
 	{"timed out", "a câmara/DVR não responde: está ligada e na rede?"},
 	{"Error number -138", "a câmara/DVR não responde: está ligada e na rede?"},
 	{"Invalid data found", "o DVR aceitou a ligação mas não enviou vídeo: a câmara desse canal deve estar desligada ou fora da rede (veja o estado do canal no DVR); se estiver ligada, reinicie o DVR"},
+}
+
+// hint is withHint, but when the DVR accepted the connection without
+// answering and the camera behind it is known, it says which of the two is down.
+func (r *Recorder) hint(line string) string {
+	if r.CheckHost == nil {
+		return withHint(line)
+	}
+	return Explain(line, r.CheckHost())
+}
+
+// Explain adds the plain-words hint to ffmpeg's error line. For a DVR that
+// accepted the connection without answering, it tries the camera behind it
+// (checkHost: IP or IP:port, port 80 by default) to tell which one is down.
+func Explain(line, checkHost string) string {
+	if checkHost == "" || !strings.Contains(line, "Invalid data found") {
+		return withHint(line)
+	}
+	return line + " (" + CheckCamera(checkHost) + ")"
+}
+
+// CheckCamera says whether the camera answers a TCP connection.
+func CheckCamera(host string) string {
+	addr := host
+	if _, _, err := net.SplitHostPort(host); err != nil {
+		addr = net.JoinHostPort(host, "80")
+	}
+	c, err := net.DialTimeout("tcp", addr, 3*time.Second)
+	if err != nil {
+		return "a câmara " + host + " não responde na rede: está ligada e com Wi-Fi?"
+	}
+	c.Close()
+	return "a câmara " + host + " responde na rede, por isso o problema deve estar no DVR: experimente reiniciá-lo"
 }
 
 func withHint(line string) string {

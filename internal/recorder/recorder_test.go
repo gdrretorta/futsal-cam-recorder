@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -394,6 +395,31 @@ func TestCut(t *testing.T) {
 	}
 	if d := probeDuration(t, filepath.Join(dir, "2026-11-01_210000.mp4")); d < 14 || d > 16 {
 		t.Fatalf("replaced lasts %.2fs, want about 15", d)
+	}
+}
+
+func TestExplainChecksCamera(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	up := ln.Addr().String()
+	down, _ := net.Listen("tcp", "127.0.0.1:0")
+	downAddr := down.Addr().String()
+	down.Close()
+	defer ln.Close()
+	line := "Error opening input files: Invalid data found when processing input"
+	if got := Explain(line, up); !strings.Contains(got, "reinici") {
+		t.Errorf("camera up: %q", got)
+	}
+	if got := Explain(line, downAddr); !strings.Contains(got, "não responde") {
+		t.Errorf("camera down: %q", got)
+	}
+	if got := Explain(line, ""); got != withHint(line) {
+		t.Errorf("no check host: %q", got)
+	}
+	if got := Explain("Server returned 404 Not Found", downAddr); strings.Contains(got, downAddr) {
+		t.Errorf("checked the camera for a 404: %q", got)
 	}
 }
 

@@ -274,7 +274,7 @@ loop:
 			if fileSize(p.path) <= 0 {
 				msg := "não foi possível ligar à câmara"
 				if line := stderr.LastLine(); line != "" {
-					msg += ": " + withHint(line)
+					msg += ": " + r.hint(line)
 				} else if err != nil {
 					msg += ": " + err.Error()
 				}

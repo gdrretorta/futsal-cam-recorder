@@ -135,10 +135,11 @@ func TestSettingsPasswordIsWriteOnly(t *testing.T) {
 
 	// An explicit password replaces it.
 	dto["camera"].(map[string]any)["password"] = "new"
+	dto["camera"].(map[string]any)["checkHost"] = "192.168.1.11"
 	payload, _ = json.Marshal(dto)
 	do(t, "PUT", srv.URL+"/api/settings", string(payload))
-	if got := store.Get().Camera.Password; got != "new" {
-		t.Fatalf("password = %q, want new", got)
+	if got := store.Get().Camera; got.Password != "new" || got.CheckHost != "192.168.1.11" {
+		t.Fatalf("camera = %+v, want password new and checkHost 192.168.1.11", got)
 	}
 
 	// Invalid settings are rejected.
