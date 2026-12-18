@@ -399,7 +399,7 @@ func TestCut(t *testing.T) {
 
 func TestWithHint(t *testing.T) {
 	for line, want := range map[string]string{
-		"Error opening input files: Invalid data found when processing input":                "reiniciar o DVR",
+		"Error opening input files: Invalid data found when processing input":                "câmara desse canal",
 		"Error opening input files: Server returned 401 Unauthorized (authorization failed)": "palavra-passe",
 		"Error opening input files: Server returned 404 Not Found":                           "canal",
 		"Error opening input files: Connection refused":                                      "porta RTSP",

@@ -797,14 +797,15 @@ func inputArgs(url string) []string {
 
 // cameraHints explains ffmpeg's last error line in plain words for the UI.
 // "Invalid data" is what ffmpeg says when the RTSP server accepts the
-// connection but never answers within -timeout (a hung DVR).
+// connection but never answers within -timeout: a DVR whose IP camera on
+// that channel is offline, or a hung DVR.
 var cameraHints = []struct{ match, hint string }{
 	{"401 Unauthorized", "utilizador ou palavra-passe da câmara errados"},
 	{"404 Not Found", "o canal ou o caminho não existe na câmara/DVR"},
 	{"Connection refused", "nada responde nesse IP e porta: confirme o endereço e a porta RTSP"},
 	{"timed out", "a câmara/DVR não responde: está ligada e na rede?"},
 	{"Error number -138", "a câmara/DVR não responde: está ligada e na rede?"},
-	{"Invalid data found", "a câmara/DVR aceitou a ligação mas não respondeu: experimente reiniciar o DVR"},
+	{"Invalid data found", "o DVR aceitou a ligação mas não enviou vídeo: a câmara desse canal deve estar desligada ou fora da rede (veja o estado do canal no DVR); se estiver ligada, reinicie o DVR"},
 }
 
 func withHint(line string) string {
